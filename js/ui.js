@@ -16,7 +16,7 @@ const fmtTgl = (d) => {
   };
 };
 
-let STATE = { pengaturan:null, rows:[], bulan:"all", cari:"", dari:"", sampai:"", jenis:"all", kategori:"all", page:1, perPage:(window.innerWidth <= 640 ? 5 : 10) };
+let STATE = { pengaturan:null, rows:[], bulan:"all", cari:"", dari:"", sampai:"", jenis:"all", kategori:"all", kurang:false, isu:null, page:1, perPage:(window.innerWidth <= 640 ? 5 : 10) };
 
 // ---- Indikator loading global ----
 function showLoading(text="Memproses…"){
@@ -93,6 +93,90 @@ async function loadTransaksi() {
 }
 window.loadTransaksi = loadTransaksi;
 
+// ---- Pencarian nominal ----
+// "3450000", "3.450.000", "Rp 3.450.000" → cocok bila angka termuat di nominal
+// "500rb", "2,1jt"                        → cocok bila nominal persis
+function bacaAngkaCari(q){
+  const t = String(q||"").toLowerCase().replace(/rp/g,"").replace(/\s/g,"");
+  if(!t) return null;
+  const m = t.match(/^(\d+(?:[.,]\d+)?)(rb|ribu|jt|juta)$/);
+  if(m){
+    const v = parseFloat(m[1].replace(",", ".")) * (m[2].startsWith("r") ? 1e3 : 1e6);
+    return { persis: Math.round(v) };
+  }
+  if(/^[\d.,]+$/.test(t)){
+    const d = t.replace(/[.,]/g,"");
+    if(d.length >= 3) return { bagian: d };
+  }
+  return null;
+}
+function cocokNominal(r, a){
+  if(!a) return false;
+  const n = Number(r.nominal) || 0;
+  return a.persis !== undefined ? n === a.persis : String(n).includes(a.bagian);
+}
+// nominal format id-ID dengan bagian yang cocok disorot <mark>
+function sorotNominal(n, a){
+  const s = (n||0).toLocaleString("id-ID");
+  if(!a) return s;
+  if(a.persis !== undefined) return (Number(n) === a.persis) ? `<mark>${s}</mark>` : s;
+  const i = String(Number(n)||0).indexOf(a.bagian);
+  if(i < 0) return s;
+  const akhir = i + a.bagian.length - 1;
+  let out = "", di = 0;
+  for(const ch of s){
+    if(/\d/.test(ch)){ out += (di === i ? "<mark>" : "") + ch + (di === akhir ? "</mark>" : ""); di++; }
+    else out += ch;
+  }
+  return out;
+}
+const rpSplitCari = (n, a) => `<span class="rp-sym">Rp</span><span class="rp-num">${sorotNominal(n, a)}</span>`;
+
+// ---- Kelengkapan data (khusus pengelola) ----
+const ISU_DATA = {
+  bukti: { label:"Tanpa bukti",               cek:r => !r.bukti_url },
+  toko:  { label:"Toko/penerima kosong",      cek:r => r.jenis === "keluar" && !(r.nama_toko||"").trim() },
+  pj:    { label:"Penanggung jawab kosong",   cek:r => !(r.penanggung_jawab||"").trim() },
+  kat:   { label:"Kategori belum ditetapkan", cek:r => r.jenis === "keluar" && !r.kategori },
+  pk:    { label:"Upah tanpa pekerjaan",      cek:r => r.kategori === "upah" && !r.pekerjaan }
+};
+const isuDari = (r) => Object.keys(ISU_DATA).filter(k => ISU_DATA[k].cek(r));
+
+function renderBannerKurang(){
+  const el = document.getElementById("bannerKurang");
+  if(!el) return;
+  const kurang = isPengelola() ? STATE.rows.filter(r => isuDari(r).length) : [];
+  if(!kurang.length){
+    el.classList.add("hidden"); el.innerHTML = "";
+    STATE.kurang = false; STATE.isu = null;
+    return;
+  }
+  const chips = Object.keys(ISU_DATA).map(k => {
+    const n = STATE.rows.filter(ISU_DATA[k].cek).length;
+    return n ? `<button type="button" class="bk-chip${STATE.isu === k ? " on" : ""}" onclick="pilihIsu('${k}')">${ISU_DATA[k].label} (${n})</button>` : "";
+  }).join("");
+  el.innerHTML = `
+    <span class="bk-ico">!</span>
+    <div class="bk-txt">
+      <div><b>${kurang.length} transaksi</b> datanya belum lengkap.</div>
+      <div class="bk-isu">${chips}</div>
+    </div>
+    <button type="button" class="btn bk-btn${STATE.kurang ? " on" : ""}" onclick="toggleKurang()">${STATE.kurang ? "Tampilkan semua" : "Tampilkan"}</button>`;
+  el.classList.remove("hidden");
+}
+function toggleKurang(){
+  STATE.kurang = !STATE.kurang;
+  if(!STATE.kurang) STATE.isu = null;
+  STATE.page = 1; renderTable();
+}
+function pilihIsu(k){
+  STATE.isu = (STATE.isu === k) ? null : k;
+  STATE.kurang = true;
+  STATE.page = 1; renderTable();
+}
+window.toggleKurang = toggleKurang;
+window.pilihIsu = pilihIsu;
+
 function applyFilter(rows){
   let out = rows;
   // filter jenis
@@ -109,14 +193,17 @@ function applyFilter(rows){
   // filter rentang tanggal
   if(STATE.dari)   out = out.filter(r => r.tanggal >= STATE.dari);
   if(STATE.sampai) out = out.filter(r => r.tanggal <= STATE.sampai);
-  // pencarian teks
+  // pencarian teks & nominal
   const q = STATE.cari.toLowerCase().trim();
   if(q){
+    const a = bacaAngkaCari(q);
     out = out.filter(r =>
-      (r.uraian||"").toLowerCase().includes(q) ||
-      (r.nama_toko||"").toLowerCase().includes(q) ||
-      (r.penanggung_jawab||"").toLowerCase().includes(q) ||
-      (isPengelola() && (r.keterangan||"").toLowerCase().includes(q))); // keterangan hanya untuk pengelola
+      cocokNominal(r, a) ||
+      (a?.persis === undefined && (                 // singkatan rb/jt hanya mencari nominal
+        (r.uraian||"").toLowerCase().includes(q) ||
+        (r.nama_toko||"").toLowerCase().includes(q) ||
+        (r.penanggung_jawab||"").toLowerCase().includes(q) ||
+        (isPengelola() && (r.keterangan||"").toLowerCase().includes(q))))); // keterangan hanya untuk pengelola
   }
   return out;
 }
@@ -157,11 +244,20 @@ function uraianDenganKategori(r){
         : kat === "sewa" ? `<span class="kat kat-sw">Sewa</span>`
         : `<span class="kat kat-brg">Barang</span>`;
   }
-  return `<div class="desc-wrap">${r.uraian}${lbl}</div>`;
+  // label data yang belum lengkap (khusus pengelola)
+  const isu = isPengelola() ? isuDari(r) : [];
+  const miss = isu.length ? `<div class="miss">${isu.map(k => `<span>${ISU_DATA[k].label}</span>`).join("")}</div>` : "";
+  return `<div class="desc-wrap">${r.uraian}${lbl}${miss}</div>`;
 }
 
 function renderTable(printAll=false){
-  const filtered = applyFilter(STATE.rows);
+  renderBannerKurang();
+  let filtered = applyFilter(STATE.rows);
+  // filter "belum lengkap" (khusus pengelola, hanya tampilan tabel)
+  if(isPengelola() && STATE.kurang){
+    filtered = filtered.filter(r => STATE.isu ? ISU_DATA[STATE.isu].cek(r) : isuDari(r).length);
+  }
+  const cariAngka = bacaAngkaCari(STATE.cari);
   const total = STATE.rows.length;
   const totalPages = Math.max(1, Math.ceil(filtered.length / STATE.perPage));
   if(STATE.page > totalPages) STATE.page = totalPages;
@@ -170,7 +266,9 @@ function renderTable(printAll=false){
 
   const tb = document.getElementById("tbody");
   if(!filtered.length){
-    tb.innerHTML = `<tr><td colspan="12" class="empty">Belum ada transaksi. ${isPengelola()?"Klik <b>Tambah Transaksi</b> untuk mulai mencatat.":""}</td></tr>`;
+    tb.innerHTML = STATE.rows.length
+      ? `<tr><td colspan="12" class="empty">Tidak ada transaksi yang cocok dengan filter atau pencarian.</td></tr>`
+      : `<tr><td colspan="12" class="empty">Belum ada transaksi. ${isPengelola()?"Klik <b>Tambah Transaksi</b> untuk mulai mencatat.":""}</td></tr>`;
   } else {
     tb.innerHTML = pageRows.map((r,idx)=>{
       const no = start + idx + 1;
@@ -182,12 +280,13 @@ function renderTable(printAll=false){
         ? `<div class="act"><button class="ibtn edit" onclick='openEdit(${JSON.stringify(JSON.stringify(r))})'>Ubah</button>
            <button class="ibtn del" onclick="hapus('${r.id}')">Hapus</button></div>`
         : `<span class="dash">—</span>`;
-      return `<tr>
+      const kurang = isPengelola() && isuDari(r).length;
+      return `<tr class="${kurang ? "kurang" : ""}">
         <td class="num" data-label="No">${no}</td>
         <td class="date" data-label="Tanggal"><span class="tgl-layar">${t.hari} ${t.thn}</span><span class="tgl-cetak">${t.cetak}</span></td>
         <td class="desc" data-label="Uraian">${uraianDenganKategori(r)}</td>
-        <td data-label="Pemasukan" class="${r.jenis==='masuk'?'amt-in num':'dash'}">${r.jenis==='masuk'?rpSplit(r.nominal):'—'}</td>
-        <td data-label="Pengeluaran" class="${r.jenis==='keluar'?'amt-out num':'dash'}">${r.jenis==='keluar'?rpSplit(r.nominal):'—'}</td>
+        <td data-label="Pemasukan" class="${r.jenis==='masuk'?'amt-in num':'dash'}">${r.jenis==='masuk'?rpSplitCari(r.nominal, cariAngka):'—'}</td>
+        <td data-label="Pengeluaran" class="${r.jenis==='keluar'?'amt-out num':'dash'}">${r.jenis==='keluar'?rpSplitCari(r.nominal, cariAngka):'—'}</td>
         <td class="amt-bal num" data-label="Saldo">${rpSplit(r.saldoBerjalan)}</td>
         <td data-label="Toko / Penerima">${r.nama_toko||"—"}</td>
         <td data-label="Penanggung Jawab"><div class="pj"><span class="ava">${initials(r.penanggung_jawab)}</span>${r.penanggung_jawab}</div></td>
@@ -410,6 +509,16 @@ async function submitTx(e){
       );
       if(!ok) return; // batal simpan
     }
+  }
+
+  // Pengingat: bukti belum diunggah (transaksi tetap boleh disimpan)
+  const rowLama = f.dataset.id ? STATE.rows.find(r => String(r.id) === String(f.dataset.id)) : null;
+  if(!f.bukti.files[0] && !rowLama?.bukti_url){
+    const lanjut = await showDialog({
+      title: "Tanpa Bukti", icon: "warn", okText: "Tetap Simpan", cancelText: "Kembali",
+      body: "Bukti transaksi belum diunggah.\n\nTransaksi tetap bisa disimpan, dan bukti dapat ditambahkan nanti lewat tombol Ubah."
+    });
+    if(!lanjut) return;
   }
 
   const btn = document.getElementById("btnSimpan");
@@ -740,6 +849,7 @@ window.addEventListener("DOMContentLoaded", async ()=>{
 
   document.getElementById("btnResetFilter").onclick = ()=>{
     STATE.dari=""; STATE.sampai=""; STATE.jenis="all"; STATE.kategori="all"; STATE.cari="";
+    STATE.kurang=false; STATE.isu=null;
     document.getElementById("fltDari").value="";
     document.getElementById("fltSampai").value="";
     document.getElementById("fltJenis").value="all";

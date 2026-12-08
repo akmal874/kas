@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Laporan Dana Revitalisasi SMK 2026</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261208">
+<link rel="stylesheet" href="css/style.css?v=20261208-2">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css">
 </head>
 <body>
@@ -64,7 +64,7 @@
     <option value="2026-09">September 2026</option><option value="2026-10">Oktober 2026</option>
     <option value="2026-11">November 2026</option><option value="2026-12">Desember 2026</option>
   </select>
-  <input id="inpCari" class="search" placeholder="Cari uraian, toko/penerima, penanggung jawab…">
+  <input id="inpCari" class="search" placeholder="Cari uraian, toko/penerima, atau nominal…">
   <input type="date" id="fltDari" class="btn" title="Dari tanggal">
   <input type="date" id="fltSampai" class="btn" title="Sampai tanggal">
   <select id="fltJenis" title="Jenis transaksi">
@@ -92,6 +92,8 @@
 <div id="rekapPanel" class="rekap-panel hidden"></div>
 
 <div class="table-wrap">
+  <!-- Panel data belum lengkap (khusus pengelola, diisi via JS) -->
+  <div id="bannerKurang" class="banner-kurang hidden"></div>
   <div class="tbl-card">
     <div class="tbl-scroll">
       <table>
@@ -245,15 +247,15 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
-<script src="js/config.js?v=20261208"></script>
-<script src="js/master.js?v=20261208"></script>
-<script src="js/supabase.js?v=20261208"></script>
-<script src="js/compress.js?v=20261208"></script>
-<script src="js/auth.js?v=20261208"></script>
-<script src="js/transactions.js?v=20261208"></script>
-<script src="js/export.js?v=20261208"></script>
-<script src="js/print.js?v=20261208"></script>
-<script src="js/ui.js?v=20261208"></script>
+<script src="js/config.js?v=20261208-2"></script>
+<script src="js/master.js?v=20261208-2"></script>
+<script src="js/supabase.js?v=20261208-2"></script>
+<script src="js/compress.js?v=20261208-2"></script>
+<script src="js/auth.js?v=20261208-2"></script>
+<script src="js/transactions.js?v=20261208-2"></script>
+<script src="js/export.js?v=20261208-2"></script>
+<script src="js/print.js?v=20261208-2"></script>
+<script src="js/ui.js?v=20261208-2"></script>
 
 </body>
 </html>
