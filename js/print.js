@@ -9,10 +9,6 @@ function _tglCetak(d){
   const bln = dt.toLocaleDateString("id-ID",{month:"short"});
   return `${String(dt.getDate()).padStart(2,"0")}-${bln}-${String(dt.getFullYear()).slice(-2)}`;
 }
-function _pajakCetak(v){
-  const f = (window.MASTER?.pajak||[]).find(p=>p.value===v);
-  return f ? f.label : "Tanpa Pajak";
-}
 
 // Bangun elemen laporan cetak & tempel ke #printRoot
 function buildPrintReport(){
@@ -21,6 +17,7 @@ function buildPrintReport(){
   const R = hitungRingkasan(STATE.rows, p.pagu_anggaran);
 
   const logo = (document.querySelector('.crest img')?.src) || 'assets/logo.png';
+  const ket = isPengelola(); // kolom Keterangan hanya untuk pengelola
 
   const kop = `
     <div class="pr-kop">
@@ -48,9 +45,8 @@ function buildPrintReport(){
       <td class="r">${r.jenis==="masuk" ? _rpCetak(r.nominal) : "-"}</td>
       <td class="r">${r.jenis==="keluar" ? _rpCetak(r.nominal) : "-"}</td>
       <td class="r">${_rpCetak(r.saldoBerjalan)}</td>
-      <td>${_pajakCetak(r.pajak)}</td>
       <td>${r.nama_toko||"-"}</td>
-      <td>${r.keterangan||"-"}</td>
+      ${ket ? `<td>${r.keterangan||"-"}</td>` : ""}
     </tr>`).join("");
 
   const tabel = `
@@ -59,13 +55,12 @@ function buildPrintReport(){
         <tr>
           <th style="width:4%">NO</th>
           <th style="width:8%">TANGGAL</th>
-          <th style="width:24%">URAIAN TRANSAKSI</th>
+          <th style="width:${ket ? 27 : 33}%">URAIAN TRANSAKSI</th>
           <th style="width:12%">PEMASUKAN<br>(Rp)</th>
           <th style="width:12%">PENGELUARAN<br>(Rp)</th>
           <th style="width:12%">SALDO<br>(Rp)</th>
-          <th style="width:8%">PAJAK</th>
-          <th style="width:11%">TOKO / PENERIMA</th>
-          <th style="width:9%">KETERANGAN</th>
+          <th style="width:${ket ? 14 : 19}%">TOKO / PENERIMA</th>
+          ${ket ? `<th style="width:11%">KETERANGAN</th>` : ""}
         </tr>
       </thead>
       <tbody>${body}</tbody>

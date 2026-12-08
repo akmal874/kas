@@ -15,9 +15,6 @@ const fmtTgl = (d) => {
     cetak: `${String(dt.getDate()).padStart(2,"0")}-${bulan}-${String(dt.getFullYear()).slice(-2)}`
   };
 };
-const pajakTag = (p) => (p==="tanpa" || !p)
-  ? '<span class="tag tag-np">Tanpa Pajak</span>'
-  : `<span class="tag tag-tax">${window.pajakLabel(p)}</span>`;
 
 let STATE = { pengaturan:null, rows:[], bulan:"all", cari:"", dari:"", sampai:"", jenis:"all", kategori:"all", page:1, perPage:(window.innerWidth <= 640 ? 5 : 10) };
 
@@ -119,7 +116,7 @@ function applyFilter(rows){
       (r.uraian||"").toLowerCase().includes(q) ||
       (r.nama_toko||"").toLowerCase().includes(q) ||
       (r.penanggung_jawab||"").toLowerCase().includes(q) ||
-      (r.keterangan||"").toLowerCase().includes(q));
+      (isPengelola() && (r.keterangan||"").toLowerCase().includes(q))); // keterangan hanya untuk pengelola
   }
   return out;
 }
@@ -132,7 +129,13 @@ function renderSummary(R, p){
   document.getElementById("vKeluar").textContent = rp(R.keluar);
   document.getElementById("vSaldo").textContent = rp(R.saldoAkhir);
   document.getElementById("vBank").textContent = rp(R.sisaBank);
-  document.getElementById("vPajak").textContent = rp(R.pajak);
+  // pengeluaran pada bulan kalender berjalan
+  const now = new Date();
+  const blnIni = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+  const keluarBulanIni = R.rows
+    .filter(r => r.jenis === "keluar" && (r.tanggal||"").startsWith(blnIni))
+    .reduce((s,r) => s + (r.nominal||0), 0);
+  document.getElementById("vBulanIni").textContent = rp(keluarBulanIni);
   document.getElementById("vJumlah").textContent = R.jumlah;
   const pct = Math.min(R.serapan,100);
   document.getElementById("progBar").style.width = pct + "%";
@@ -186,10 +189,9 @@ function renderTable(printAll=false){
         <td data-label="Pemasukan" class="${r.jenis==='masuk'?'amt-in num':'dash'}">${r.jenis==='masuk'?rpSplit(r.nominal):'—'}</td>
         <td data-label="Pengeluaran" class="${r.jenis==='keluar'?'amt-out num':'dash'}">${r.jenis==='keluar'?rpSplit(r.nominal):'—'}</td>
         <td class="amt-bal num" data-label="Saldo">${rpSplit(r.saldoBerjalan)}</td>
-        <td data-label="Pajak">${pajakTag(r.pajak)}</td>
-        <td data-label="Nama Toko">${r.nama_toko||"—"}</td>
+        <td data-label="Toko / Penerima">${r.nama_toko||"—"}</td>
         <td data-label="Penanggung Jawab"><div class="pj"><span class="ava">${initials(r.penanggung_jawab)}</span>${r.penanggung_jawab}</div></td>
-        <td class="ket" data-label="Keterangan">${r.keterangan||"—"}</td>
+        ${isPengelola() ? `<td class="ket" data-label="Keterangan">${r.keterangan||"—"}</td>` : ""}
         <td data-label="Bukti">${bukti}</td>
         <td data-label="Aksi">${aksi}</td>
       </tr>`;
@@ -250,8 +252,6 @@ function isiDropdown(){
   tk.innerHTML = `<option value="">— pilih toko —</option>` +
     window.MASTER.toko.map(n=>opt(n,n)).join("") +
     `<option value="__lain">+ Toko lain…</option>`;
-  const px = document.querySelector('#formTx [name=pajak]');
-  px.innerHTML = window.MASTER.pajak.map(p=>opt(p.value,p.label)).join("");
 }
 
 function openModal(data=null){
@@ -267,8 +267,6 @@ function openModal(data=null){
     f.uraian.value = data.uraian;
     f.jenis.value = data.jenis;
     f.nominal.value = data.nominal;
-    f.pajak.value = data.pajak || "tanpa";
-    f.pajak_nominal.value = data.pajak_nominal || 0;
     // toko: jika tidak ada di daftar, pakai "toko lain"
     if(data.nama_toko && !window.MASTER.toko.includes(data.nama_toko)){
       f.nama_toko.value = "__lain";
@@ -281,29 +279,10 @@ function openModal(data=null){
     f.keterangan.value = data.keterangan || "";
   }
   document.getElementById("compressInfo").textContent = "";
-  // pasang listener pajak otomatis (nominal & pilihan pajak)
-  f.nominal.oninput = hitungPajakOtomatis;
-  f.pajak.onchange = hitungPajakOtomatis;
-  hitungPajakOtomatis(); // sinkronkan saat modal dibuka (termasuk mode edit)
   setKategoriForm(data);  // kategori Barang/Upah (default Barang)
   document.getElementById("overlay").classList.remove("hidden");
 }
 function closeModal(){ document.getElementById("overlay").classList.add("hidden"); }
-
-// Hitung nominal pajak otomatis dari nominal transaksi × rate
-function hitungPajakOtomatis(){
-  const f = document.getElementById("formTx");
-  const rate = window.pajakRate(f.pajak.value);
-  const nominal = parseInt(f.nominal.value || 0, 10) || 0;
-  if(rate === null){
-    // pajak tanpa persentase tetap → biarkan user isi manual
-    f.pajak_nominal.readOnly = false;
-    return;
-  }
-  f.pajak_nominal.readOnly = true; // dikunci karena dihitung otomatis
-  f.pajak_nominal.value = Math.round(nominal * rate);
-}
-window.hitungPajakOtomatis = hitungPajakOtomatis;
 
 // ============================================================
 //  KATEGORI PENGELUARAN: BARANG / UPAH / SEWA (form)
@@ -351,12 +330,6 @@ function syncKategori(mode){
   document.getElementById("wrapPenerimaLain").classList.toggle("hidden", !(upah && f.penerima.value === "__lain"));
 
   if(mode === "load" || mode === "jenis" || mode === "penerima") return;
-
-  // pindah ke Upah / Sewa: pajak default Tanpa Pajak
-  if(mode === "kategori" && (upah || sewa)){
-    f.pajak.value = "tanpa";
-    hitungPajakOtomatis();
-  }
 
   // awalan uraian otomatis yang sedang terpakai (jika ada)
   const prefixLama = window.MASTER.pekerjaan
@@ -457,8 +430,6 @@ async function submitTx(e){
       uraian: f.uraian.value,
       jenis: f.jenis.value,
       nominal: parseInt(f.nominal.value,10),
-      pajak: f.pajak.value,
-      pajak_nominal: parseInt(f.pajak_nominal.value||0,10),
       nama_toko: (f.nama_toko.value === "__lain" ? (f.nama_toko_lain.value || null) : (f.nama_toko.value || null)),
       penanggung_jawab: f.penanggung_jawab.value,
       keterangan: f.keterangan.value || null
@@ -594,7 +565,7 @@ function showImg(url){
   document.body.appendChild(lb);
 }
 
-// ---- Rekap pengeluaran per bulan, per jenis pajak, Barang & Upah ----
+// ---- Rekap pengeluaran per bulan, per toko/penerima, Barang/Upah/Sewa ----
 function buildRekap(){
   const rows = applyFilter(STATE.rows).filter(r => r.jenis === "keluar");
   const namaBulan = (kunci)=>{
@@ -607,9 +578,20 @@ function buildRekap(){
   rows.forEach(r=>{ const k = (r.tanggal||"").slice(0,7); perBulan[k]=(perBulan[k]||0)+(r.nominal||0); });
   const bulanKeys = Object.keys(perBulan).sort();
 
-  // per jenis pajak
-  const perPajak = {};
-  rows.forEach(r=>{ const k = r.pajak || "tanpa"; perPajak[k]=(perPajak[k]||0)+(r.nominal||0); });
+  // per toko / penerima (5 terbesar, sisanya digabung "Lainnya")
+  const perToko = {};
+  rows.forEach(r=>{
+    const k = (r.nama_toko||"").trim() || "Tanpa nama";
+    if(!perToko[k]) perToko[k] = { total:0, n:0 };
+    perToko[k].total += (r.nominal||0); perToko[k].n++;
+  });
+  const urutToko = Object.entries(perToko).sort((a,b)=>b[1].total - a[1].total);
+  const tokoTop = urutToko.slice(0,5);
+  const tokoSisa = urutToko.slice(5);
+  if(tokoSisa.length) tokoTop.push(["Lainnya", {
+    total: tokoSisa.reduce((s,[,v])=>s+v.total,0),
+    n: tokoSisa.reduce((s,[,v])=>s+v.n,0)
+  }]);
 
   const totalKeluar = rows.reduce((s,r)=>s+(r.nominal||0),0);
   const baris = (label,val)=>`<div class="rekap-row"><span>${label}</span><span class="val">${rp(val)}</span></div>`;
@@ -618,8 +600,8 @@ function buildRekap(){
     ? bulanKeys.map(k=>baris(namaBulan(k), perBulan[k])).join("")
     : `<div class="rekap-row"><span>Belum ada pengeluaran</span><span class="val">—</span></div>`;
 
-  const pajakHtml = Object.keys(perPajak).length
-    ? Object.keys(perPajak).map(k=>baris(window.pajakLabel(k), perPajak[k])).join("")
+  const tokoHtml = tokoTop.length
+    ? tokoTop.map(([nama,v])=>`<div class="rekap-row"><span>${nama}<span class="sm">${v.n} transaksi</span></span><span class="val">${rp(v.total)}</span></div>`).join("")
     : `<div class="rekap-row"><span>Belum ada pengeluaran</span><span class="val">—</span></div>`;
 
   return `
@@ -629,8 +611,8 @@ function buildRekap(){
       <div class="rekap-row rekap-total"><span>Total</span><span class="val">${rp(totalKeluar)}</span></div>
     </div>
     <div class="rekap-card">
-      <h4>Pengeluaran per Jenis Pajak</h4>
-      ${pajakHtml}
+      <h4>Pengeluaran per Toko / Penerima</h4>
+      ${tokoHtml}
       <div class="rekap-row rekap-total"><span>Total</span><span class="val">${rp(totalKeluar)}</span></div>
     </div>
     ${buildRekapKategori(rows)}`;
@@ -639,7 +621,6 @@ function buildRekap(){
 // rekap Barang / Upah / Sewa + rincian upah per pekerjaan
 function buildRekapKategori(keluar){
   const jml = a => a.reduce((s,r)=>s+(Number(r.nominal)||0),0);
-  const pjk = a => a.reduce((s,r)=>s+(Number(r.pajak_nominal)||0),0);
   const persen = (n,t) => t ? (n/t*100) : 0;
   const f1 = n => n.toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1});
   const angka = n => (n||0).toLocaleString("id-ID");
@@ -653,10 +634,10 @@ function buildRekapKategori(keluar){
   // keempat pekerjaan selalu tampil meski nilainya 0
   const per = window.MASTER.pekerjaan.map(p => {
     const rs = upahRows.filter(r => r.pekerjaan === p.value);
-    return { nama:p.singkat, n:rs.length, total:jml(rs), pajak:pjk(rs) };
+    return { nama:p.singkat, n:rs.length, total:jml(rs) };
   });
   const tanpa = upahRows.filter(r => !window.MASTER.pekerjaan.some(p => p.value === r.pekerjaan));
-  if(tanpa.length) per.push({ nama:"Tanpa pekerjaan", n:tanpa.length, total:jml(tanpa), pajak:pjk(tanpa) });
+  if(tanpa.length) per.push({ nama:"Tanpa pekerjaan", n:tanpa.length, total:jml(tanpa) });
 
   const barisUpah = per.map(x => {
     const p = persen(x.total, totUpah);
@@ -664,7 +645,6 @@ function buildRekapKategori(keluar){
       <td>${x.nama}</td>
       <td class="c">${x.n}</td>
       <td class="r num">${angka(x.total)}</td>
-      <td class="r num">${angka(x.pajak)}</td>
       <td><div class="ru-porsi"><div class="ru-bar"><i style="width:${p}%"></i></div><span>${f1(p)}%</span></div></td>
     </tr>`;
   }).join("");
@@ -683,9 +663,9 @@ function buildRekapKategori(keluar){
       <div class="ru-stack"><i style="width:${pBrg}%;background:#2F5C6E"></i><i style="width:${pUpah}%;background:#A9741C"></i><i style="width:${pSewa}%;background:#6B4E8A"></i></div>
       <div class="ru-tbl">
         <table>
-          <thead><tr><th>Pekerjaan (Upah)</th><th class="c">Transaksi</th><th class="r">Total Upah (Rp)</th><th class="r">Pajak (Rp)</th><th>Porsi</th></tr></thead>
+          <thead><tr><th>Pekerjaan (Upah)</th><th class="c">Transaksi</th><th class="r">Total Upah (Rp)</th><th>Porsi</th></tr></thead>
           <tbody>${barisUpah}</tbody>
-          <tfoot><tr><td>Total Upah</td><td class="c">${upahRows.length}</td><td class="r num">${angka(totUpah)}</td><td class="r num">${angka(pjk(upahRows))}</td><td></td></tr></tfoot>
+          <tfoot><tr><td>Total Upah</td><td class="c">${upahRows.length}</td><td class="r num">${angka(totUpah)}</td><td></td></tr></tfoot>
         </table>
       </div>
     </div>`;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Laporan Dana Revitalisasi SMK 2026</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261208">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css">
 </head>
 <body>
@@ -45,7 +45,7 @@
   <div class="card out-c">
     <div class="lbl">Total Pengeluaran</div>
     <div class="val num" id="vKeluar">Rp 0</div>
-    <div class="sub"><div class="lbl">Pajak Dipungut</div><div class="val num" id="vPajak">Rp 0</div></div>
+    <div class="sub"><div class="lbl">Pengeluaran Bulan Ini</div><div class="val num" id="vBulanIni">Rp 0</div></div>
   </div>
   <div class="card bal-c">
     <div class="lbl">Saldo Akhir (Kas Bendahara)</div>
@@ -98,7 +98,7 @@
         <thead><tr>
           <th>No</th><th>Tanggal</th><th>Uraian Transaksi</th>
           <th class="r">Pemasukan<span class="th-rp"> (Rp)</span></th><th class="r">Pengeluaran<span class="th-rp"> (Rp)</span></th><th class="r">Saldo<span class="th-rp"> (Rp)</span></th>
-          <th>Pajak</th><th>Toko / Penerima</th><th>Penanggung Jawab</th><th>Keterangan</th><th>Bukti</th><th>Aksi</th>
+          <th>Toko / Penerima</th><th>Penanggung Jawab</th><th data-edit-only>Keterangan</th><th>Bukti</th><th>Aksi</th>
         </tr></thead>
         <tbody id="tbody"><tr><td colspan="12" class="empty">Memuat data…</td></tr></tbody>
       </table>
@@ -147,10 +147,6 @@
         <div class="field"><label>Uraian Transaksi</label><input name="uraian" required placeholder="mis. Pembelian semen & pasir"></div>
         <div class="row2">
           <div class="field"><label>Nominal (Rp)</label><input type="number" name="nominal" required min="0" placeholder="0"></div>
-          <div class="field"><label>Jenis Pajak</label><select name="pajak"></select></div>
-        </div>
-        <div class="row2">
-          <div class="field"><label>Nominal Pajak (Rp)</label><input type="number" name="pajak_nominal" min="0" placeholder="0"></div>
           <!-- Barang & Sewa: Nama Toko -->
           <div class="field" id="wrapToko"><label id="lblToko">Nama Toko</label><select name="nama_toko" onchange="onTokoChange(event)"></select></div>
           <!-- Upah: Nama Penerima (disimpan di kolom nama_toko) -->
@@ -177,7 +173,7 @@
           <input type="file" id="inpGaleri" accept="image/*" onchange="onPickFile(event)" style="display:none">
           <div class="hint" id="compressInfo"></div>
         </div>
-        <div class="field"><label>Keterangan</label><textarea name="keterangan" rows="2" placeholder="opsional"></textarea></div>
+        <div class="field"><label>Keterangan</label><textarea name="keterangan" rows="2" placeholder="opsional — hanya terlihat oleh pengelola"></textarea></div>
       </div>
       <div class="modal-ft">
         <button type="button" class="btn" onclick="closeModal()">Batal</button>
@@ -249,15 +245,15 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
-<script src="js/config.js"></script>
-<script src="js/master.js"></script>
-<script src="js/supabase.js"></script>
-<script src="js/compress.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/transactions.js"></script>
-<script src="js/export.js"></script>
-<script src="js/print.js"></script>
-<script src="js/ui.js"></script>
+<script src="js/config.js?v=20261208"></script>
+<script src="js/master.js?v=20261208"></script>
+<script src="js/supabase.js?v=20261208"></script>
+<script src="js/compress.js?v=20261208"></script>
+<script src="js/auth.js?v=20261208"></script>
+<script src="js/transactions.js?v=20261208"></script>
+<script src="js/export.js?v=20261208"></script>
+<script src="js/print.js?v=20261208"></script>
+<script src="js/ui.js?v=20261208"></script>
 
 </body>
 </html>
