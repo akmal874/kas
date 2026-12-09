@@ -248,10 +248,11 @@ tbody tr.kurang td:first-child{box-shadow:inset 3px 0 0 #B45309}
 .rekap-upah{max-width:1200px;margin:14px auto 0;padding:0 32px}
 .ru-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
 .ru-title{font-family:'Sora';font-weight:600;font-size:15px;margin-bottom:12px}
-.ru-split{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ru-split{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .ru-mini{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .ru-mini .l{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
-.ru-mini .v{font-family:'Sora';font-weight:700;font-size:20px;margin-top:4px}
+.rekap-wide{grid-column:1/-1}
+.ru-mini .v{font-family:'Sora';font-weight:700;font-size:18px;margin-top:4px;white-space:nowrap}
 .ru-mini .p{font-size:12px;color:var(--muted)}
 .ru-brg{border-top:3px solid #2F5C6E} .ru-brg .v{color:#2F5C6E}
 .ru-up{border-top:3px solid #A9741C} .ru-up .v{color:#A9741C}
@@ -270,9 +271,73 @@ tbody tr.kurang td:first-child{box-shadow:inset 3px 0 0 #B45309}
 .seg input:checked + .seg-sewa{background:#6B4E8A;color:#fff}
 .kat-sw{background:#EFE9F5;color:#6B4E8A}
 .ru-sw{border-top:3px solid #6B4E8A} .ru-sw .v{color:#6B4E8A}
+.seg input:checked + .seg-jasa{background:#A33E6A;color:#fff}
+.kat-js{background:#F8E8EF;color:#A33E6A}
+.ru-js{border-top:3px solid #A33E6A} .ru-js .v{color:#A33E6A}
+.pk-kosong{grid-column:1/-1;font-size:13px;color:#7A5413}
+
+/* ===== Pengaturan sekolah ===== */
+.crest .crest-ph{width:70%;height:70%;stroke:#9AA6A7;fill:none;stroke-width:1.6}
+.hd-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;vertical-align:-3px;margin-right:4px}
+.setup-wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.setup-banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#EAF3F0;border:1px solid #BFE0D3;border-radius:14px;padding:12px 16px;margin-top:18px}
+.setup-ico{width:30px;height:30px;border-radius:50%;background:var(--in);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.setup-ico svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2}
+.setup-txt{flex:1;min-width:220px;font-size:13.5px}
+.modal-set{max-width:720px;display:flex;flex-direction:column;overflow:hidden}
+.modal-set .modal-hd h2{display:flex;gap:8px;align-items:center}
+.modal-set .modal-hd h2 svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9}
+#formSet{display:flex;flex-direction:column;min-height:0;flex:1}
+.set-tabs{display:flex;border-bottom:1px solid var(--line);background:#FCFBF8;overflow-x:auto;flex-shrink:0}
+.set-tab{padding:12px 18px;font-size:13.5px;font-weight:600;color:var(--muted);border:none;background:none;border-bottom:2.5px solid transparent;cursor:pointer;white-space:nowrap;font-family:inherit}
+.set-tab.on{color:var(--ink);border-bottom-color:var(--gold)}
+.set-bd{overflow:auto;flex:1;min-height:0}
+.set-ft{justify-content:space-between;align-items:center;flex-wrap:wrap}
+.set-opt{font-weight:400;color:var(--muted)}
+.set-logo{display:flex;gap:14px;align-items:center;border:1px dashed #CFC8B6;border-radius:12px;padding:12px}
+.set-logo-prev{width:72px;height:72px;border-radius:12px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.set-logo-prev img{width:100%;height:100%;object-fit:contain}
+.set-logo-prev .crest-ph{width:60%;height:60%;stroke:#9AA6A7;fill:none;stroke-width:1.6}
+.set-logo-act{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1}
+.set-logo-act .hint{flex-basis:100%;margin-top:0}
+.set-card{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px}
+.set-card h4{font-family:'Sora';font-size:13.5px}
+.set-preview{border:1px solid #D5D2CA;border-radius:10px;background:#fff;padding:14px 16px;font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#000}
+.set-preview-cap{font-family:'Inter',sans-serif;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px}
+.set-ttd{display:flex;justify-content:space-between;gap:20px}
+.set-ttd>div{width:46%;text-align:center;line-height:1.5}
+.set-ttd .sp{height:36px}
+.set-ttd .nm{font-weight:700;text-decoration:underline}
+.set-lst{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.set-lst-hd{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#FCFBF8;border-bottom:1px solid var(--line)}
+.set-lst-hd h4{font-family:'Sora';font-size:13.5px}
+.set-lst-hd span{font-size:12px;color:var(--muted)}
+.set-item{display:flex;align-items:center;gap:8px;padding:7px 14px;border-bottom:1px solid #F1EEE7}
+.set-item:last-of-type{border-bottom:none}
+.set-item input{flex:1;min-width:0;border:1px solid transparent;background:transparent;border-radius:8px;padding:7px 8px;font-family:inherit;font-size:14px}
+.set-item input:hover,.set-item input:focus{border-color:var(--line);background:#fff}
+.set-empty{color:var(--muted);font-size:13px;padding:12px 14px}
+.set-used{font-size:11px;font-weight:600;color:#7A5413;background:#FBF1DE;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.set-used.muted{color:var(--muted);background:#F1EFEA}
+.set-del{border:1px solid var(--line);background:#fff;border-radius:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);flex-shrink:0}
+.set-del svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9}
+.set-del:hover:not(:disabled){color:var(--out);border-color:#F0C9BC;background:#FBEAE3}
+.set-del:disabled{opacity:.35;cursor:not-allowed}
+.set-add{display:flex;gap:8px;padding:10px 14px;background:#FCFBF8;border-top:1px solid var(--line)}
+.set-add input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-family:inherit;font-size:14px}
+#setLists{display:grid;gap:14px}
 
 @media(max-width:640px){
-  .pk-grid,.ru-split{grid-template-columns:1fr}
+  .pk-grid{grid-template-columns:1fr}
+  .ru-split{grid-template-columns:1fr 1fr}
+  .ru-mini{padding:10px 11px}
+  .ru-mini .v{font-size:15px}
+  #wrapKategori .seg label{padding:10px 4px;font-size:13px}
+  #wrapKategori .seg label svg{display:none}
+  .setup-wrap{padding:0 16px}
+  .modal-set{max-height:94vh}
+  .set-ttd{flex-direction:column;align-items:center;gap:14px}
+  .set-ttd>div{width:100%}
   .rekap-upah{padding:0 16px}
   .desc-wrap{text-align:right}
   .desc-wrap .kat{margin-left:auto}

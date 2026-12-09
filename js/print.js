@@ -16,16 +16,16 @@ function buildPrintReport(){
   const rows = applyFilter(STATE.rows);   // semua baris terfilter (tanpa pagination)
   const R = hitungRingkasan(STATE.rows, p.pagu_anggaran);
 
-  const logo = (document.querySelector('.crest img')?.src) || 'assets/logo.png';
+  const logo = document.querySelector('#crestLogo img')?.src || "";
   const ket = isPengelola(); // kolom Keterangan hanya untuk pengelola
 
   const kop = `
     <div class="pr-kop">
-      <img src="${logo}" alt="Logo">
+      ${logo ? `<img src="${logo}" alt="Logo">` : ""}
       <div class="pr-kop-txt">
         <div class="pr-l1">Laporan Realisasi Penggunaan Dana</div>
-        <div class="pr-l2">Bantuan Revitalisasi SMK Tahun 2026</div>
-        <div class="pr-l3">${p.nama_sekolah}</div>
+        <div class="pr-l2">Bantuan Revitalisasi SMK Tahun ${p.tahun || ""}</div>
+        <div class="pr-l3">${p.nama_sekolah || ""}</div>
       </div>
     </div>`;
 
@@ -72,13 +72,15 @@ function buildPrintReport(){
         <div>Mengetahui,</div>
         <div>Kepala Sekolah</div>
         <div class="pr-sp"></div>
-        <div class="pr-name">Drs. H. Muhammad Nur, M.M.</div>
+        <div class="pr-name">${p.kepsek_nama || "...................................."}</div>
+        ${p.kepsek_nip ? `<div>NIP. ${p.kepsek_nip}</div>` : ""}
       </div>
       <div class="pr-sign-col">
-        <div>Kepulauan Selayar, ${new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}</div>
+        <div>${p.kota ? p.kota + ", " : ""}${new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}</div>
         <div>Bendahara</div>
         <div class="pr-sp"></div>
-        <div class="pr-name">Akmal Iskandar, S.Pi</div>
+        <div class="pr-name">${p.bendahara_nama || "...................................."}</div>
+        ${p.bendahara_nip ? `<div>NIP. ${p.bendahara_nip}</div>` : ""}
       </div>
     </div>`;
 

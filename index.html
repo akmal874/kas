@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Laporan Dana Revitalisasi SMK 2026</title>
+<title>Laporan Dana Revitalisasi SMK</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261208-2">
+<link rel="stylesheet" href="css/style.css?v=20261209">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css">
 </head>
 <body>
@@ -16,7 +16,7 @@
 <header>
   <div class="wrap hd-top">
     <div class="brand">
-      <div class="crest"><img src="assets/logo.png" alt="Logo SMKN 3 Kepulauan Selayar"></div>
+      <div class="crest" id="crestLogo"></div>
       <div>
         <h1>Laporan Dana Bantuan Revitalisasi SMK</h1>
         <p id="sekolahName">Memuat…</p>
@@ -25,6 +25,7 @@
     <div class="hd-right">
       <span id="authBadge">Tampilan Publik</span>
       <button id="btnLogin" class="hd-btn">Masuk Pengelola</button>
+      <button id="btnPengaturan" class="hd-btn" type="button" data-edit-only style="display:none" onclick="bukaPengaturan()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg> Pengaturan</button>
       <button id="btnLogout" class="hd-btn" style="display:none">Keluar</button>
     </div>
   </div>
@@ -54,15 +55,19 @@
   </div>
 </section>
 
+<!-- Pengingat pengaturan belum lengkap (khusus pengelola) -->
+<div class="setup-wrap">
+  <div id="bannerSetup" class="setup-banner hidden">
+    <span class="setup-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></span>
+    <div class="setup-txt"><b>Lengkapi pengaturan sekolah.</b> Nama sekolah dan penanda tangan laporan belum diisi.</div>
+    <button type="button" class="btn btn-primary" onclick="bukaPengaturan()">Buka Pengaturan</button>
+  </div>
+</div>
+
 <div class="toolbar">
   <select id="selBulan">
     <option value="all">Semua Bulan</option>
-    <option value="2026-01">Januari 2026</option><option value="2026-02">Februari 2026</option>
-    <option value="2026-03">Maret 2026</option><option value="2026-04">April 2026</option>
-    <option value="2026-05">Mei 2026</option><option value="2026-06">Juni 2026</option>
-    <option value="2026-07">Juli 2026</option><option value="2026-08">Agustus 2026</option>
-    <option value="2026-09">September 2026</option><option value="2026-10">Oktober 2026</option>
-    <option value="2026-11">November 2026</option><option value="2026-12">Desember 2026</option>
+    <!-- bulan diisi otomatis sesuai tahun anggaran di Pengaturan -->
   </select>
   <input id="inpCari" class="search" placeholder="Cari uraian, toko/penerima, atau nominal…">
   <input type="date" id="fltDari" class="btn" title="Dari tanggal">
@@ -77,6 +82,7 @@
     <option value="barang">Barang</option>
     <optgroup label="Upah" id="fltKategoriUpah"></optgroup>
     <option value="sewa">Sewa</option>
+    <option value="jasa">Jasa</option>
   </select>
   <button id="btnResetFilter" class="btn" type="button">Reset</button>
   <button id="btnRekap" class="btn" type="button"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M20 20H2"/></svg> Lihat Rekap</button>
@@ -129,7 +135,7 @@
   </div>
 </div>
         </div>
-        <!-- Kategori pengeluaran: Barang / Upah / Sewa (tampil hanya saat Pengeluaran) -->
+        <!-- Kategori pengeluaran: Barang / Upah / Sewa / Jasa (tampil hanya saat Pengeluaran) -->
         <div class="field hidden" id="wrapKategori">
           <label>Kategori Pengeluaran</label>
           <div class="seg">
@@ -139,9 +145,11 @@
             <label for="kUpah" class="seg-upah"><svg viewBox="0 0 24 24"><path d="M14 4l6 6-3 3-6-6zM11 7L3 15l3 3 8-8M6 18l-2 2"/></svg>Upah</label>
             <input type="radio" name="kategori" id="kSewa" value="sewa">
             <label for="kSewa" class="seg-sewa"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2"/></svg>Sewa</label>
+            <input type="radio" name="kategori" id="kJasa" value="jasa">
+            <label for="kJasa" class="seg-jasa"><svg viewBox="0 0 24 24"><path d="M20 7H4v12h16zM9 7V5h6v2M4 12h16"/></svg>Jasa</label>
           </div>
         </div>
-        <!-- Pilihan pekerjaan (tampil hanya saat Upah; diisi dari master.js) -->
+        <!-- Pilihan pekerjaan (tampil hanya saat Upah; diisi dari Pengaturan) -->
         <div class="field upah-box hidden" id="wrapPekerjaan">
           <label>Pekerjaan</label>
           <div class="pk-grid" id="pkGrid"></div>
@@ -149,12 +157,12 @@
         <div class="field"><label>Uraian Transaksi</label><input name="uraian" required placeholder="mis. Pembelian semen & pasir"></div>
         <div class="row2">
           <div class="field"><label>Nominal (Rp)</label><input type="number" name="nominal" required min="0" placeholder="0"></div>
-          <!-- Barang & Sewa: Nama Toko -->
-          <div class="field" id="wrapToko"><label id="lblToko">Nama Toko</label><select name="nama_toko" onchange="onTokoChange(event)"></select></div>
+          <!-- Barang, Sewa & Jasa: Toko/Rekanan -->
+          <div class="field" id="wrapToko"><label id="lblToko">Toko/Rekanan</label><select name="nama_toko" onchange="onTokoChange(event)"></select></div>
           <!-- Upah: Nama Penerima (disimpan di kolom nama_toko) -->
           <div class="field hidden" id="wrapPenerima"><label>Nama Penerima Upah</label><select name="penerima"></select></div>
         </div>
-        <div class="field" id="tokoLainWrap" style="display:none"><label>Nama Toko Lain</label><input name="nama_toko_lain" placeholder="Ketik nama toko baru"></div>
+        <div class="field" id="tokoLainWrap" style="display:none"><label>Nama Toko/Rekanan Lain</label><input name="nama_toko_lain" placeholder="Ketik nama toko/rekanan baru"></div>
         <div class="field hidden" id="wrapPenerimaLain"><label>Nama Penerima Baru</label>
           <input name="penerima_lain" placeholder="Ketik nama mandor / tukang penerima upah">
           <div class="hint">Nama ini otomatis muncul di daftar pada transaksi upah berikutnya.</div>
@@ -217,6 +225,72 @@
   </div>
 </div>
 
+<!-- MODAL PENGATURAN (khusus pengelola) -->
+<div id="setOverlay" class="overlay hidden">
+  <div class="modal modal-set">
+    <div class="modal-hd"><h2><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg> Pengaturan</h2><button class="x" type="button" onclick="tutupPengaturan()">×</button></div>
+    <div class="set-tabs">
+      <button type="button" class="set-tab on" data-t="set1" onclick="pilihTabSet('set1')">Identitas Sekolah</button>
+      <button type="button" class="set-tab" data-t="set2" onclick="pilihTabSet('set2')">Penanda Tangan</button>
+      <button type="button" class="set-tab" data-t="set3" onclick="pilihTabSet('set3')">Daftar Pilihan</button>
+    </div>
+    <form id="formSet" onsubmit="simpanPengaturanForm(event)">
+      <div class="set-bd">
+        <!-- TAB 1: Identitas -->
+        <div id="set1" class="modal-bd">
+          <div class="field"><label>Nama Sekolah</label><input name="nama_sekolah" maxlength="150" placeholder="mis. SMKN 1 Contoh"></div>
+          <div class="row2">
+            <div class="field"><label>Kota / Kabupaten</label><input name="kota" maxlength="80" placeholder="mis. Kepulauan Selayar" oninput="pratinjauTtd()"><div class="hint">Dipakai di tanda tangan laporan cetak.</div></div>
+            <div class="field"><label>Tahun Anggaran</label><input name="tahun" type="number" min="2000" max="2100" required><div class="hint">Mengatur pilihan bulan, judul laporan &amp; Excel.</div></div>
+          </div>
+          <div class="field"><label>Logo Sekolah</label>
+            <div class="set-logo">
+              <div class="set-logo-prev" id="setLogoPrev"></div>
+              <div class="set-logo-act">
+                <label class="btn" style="cursor:pointer;margin:0;display:inline-flex">Unggah Logo
+                  <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" onchange="pilihLogoSet(event)" style="display:none"></label>
+                <button type="button" class="btn" id="setLogoHapus" onclick="hapusLogoSet()">Hapus</button>
+                <div class="hint">PNG/JPG, sebaiknya persegi dengan latar transparan. Otomatis diperkecil.</div>
+              </div>
+            </div>
+          </div>
+          <div class="field"><label>Link Google Drive Dokumentasi <span class="set-opt">(opsional)</span></label><input name="drive_url" maxlength="500" placeholder="https://drive.google.com/drive/folders/…"><div class="hint">Jika dikosongkan, tombol Dokumentasi disembunyikan.</div></div>
+        </div>
+        <!-- TAB 2: Penanda tangan -->
+        <div id="set2" class="modal-bd hidden">
+          <div class="row2">
+            <div class="set-card"><h4>Kepala Sekolah</h4>
+              <div class="field"><label>Nama lengkap &amp; gelar</label><input name="kepsek_nama" maxlength="120" oninput="pratinjauTtd()"></div>
+              <div class="field"><label>NIP</label><input name="kepsek_nip" maxlength="25" inputmode="numeric" placeholder="opsional" oninput="pratinjauTtd()"></div>
+            </div>
+            <div class="set-card"><h4>Bendahara</h4>
+              <div class="field"><label>Nama lengkap &amp; gelar</label><input name="bendahara_nama" maxlength="120" oninput="pratinjauTtd()"></div>
+              <div class="field"><label>NIP</label><input name="bendahara_nip" maxlength="25" inputmode="numeric" placeholder="opsional" oninput="pratinjauTtd()"></div>
+            </div>
+          </div>
+          <div class="set-preview">
+            <div class="set-preview-cap">Pratinjau di laporan cetak</div>
+            <div class="set-ttd">
+              <div><div>Mengetahui,</div><div>Kepala Sekolah</div><div class="sp"></div><div class="nm" id="pvKs"></div><div id="pvKsNip"></div></div>
+              <div><div id="pvKota"></div><div>Bendahara</div><div class="sp"></div><div class="nm" id="pvBd"></div><div id="pvBdNip"></div></div>
+            </div>
+          </div>
+          <div class="hint">Jika NIP dikosongkan, baris NIP tidak dicetak.</div>
+        </div>
+        <!-- TAB 3: Daftar pilihan -->
+        <div id="set3" class="modal-bd hidden"><div id="setLists"></div></div>
+      </div>
+      <div class="modal-ft set-ft">
+        <span class="hint">Berlaku untuk semua pengguna.</span>
+        <div style="display:flex;gap:10px">
+          <button type="button" class="btn" onclick="tutupPengaturan()">Batal</button>
+          <button type="submit" id="btnSimpanSet" class="btn btn-primary">Simpan Pengaturan</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- Overlay loading global (#7) -->
 <div id="loadingOverlay" class="loading-overlay">
   <div class="loading-box">
@@ -247,15 +321,16 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
-<script src="js/config.js?v=20261208-2"></script>
-<script src="js/master.js?v=20261208-2"></script>
-<script src="js/supabase.js?v=20261208-2"></script>
-<script src="js/compress.js?v=20261208-2"></script>
-<script src="js/auth.js?v=20261208-2"></script>
-<script src="js/transactions.js?v=20261208-2"></script>
-<script src="js/export.js?v=20261208-2"></script>
-<script src="js/print.js?v=20261208-2"></script>
-<script src="js/ui.js?v=20261208-2"></script>
+<script src="js/config.js?v=20261209"></script>
+<script src="js/master.js?v=20261209"></script>
+<script src="js/supabase.js?v=20261209"></script>
+<script src="js/compress.js?v=20261209"></script>
+<script src="js/auth.js?v=20261209"></script>
+<script src="js/transactions.js?v=20261209"></script>
+<script src="js/export.js?v=20261209"></script>
+<script src="js/print.js?v=20261209"></script>
+<script src="js/ui.js?v=20261209"></script>
+<script src="js/pengaturan.js?v=20261209"></script>
 
 </body>
 </html>

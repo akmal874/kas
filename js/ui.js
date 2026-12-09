@@ -83,6 +83,7 @@ window.showDialog = showDialog;
 
 async function loadTransaksi() {
   STATE.pengaturan = await getPengaturan();
+  if(window.terapkanPengaturan) terapkanPengaturan(STATE.pengaturan); // daftar pilihan, logo, tahun, dll.
   const raw = await fetchTransaksi(STATE.bulan);
   const R = hitungRingkasan(raw, STATE.pengaturan.pagu_anggaran);
   STATE.rows = R.rows;
@@ -186,7 +187,7 @@ function applyFilter(rows){
     out = out.filter(r => {
       if(r.jenis !== "keluar") return false;
       const kat = kategoriDari(r);
-      if(["barang","upah","sewa"].includes(STATE.kategori)) return kat === STATE.kategori;
+      if(["barang","upah","sewa","jasa"].includes(STATE.kategori)) return kat === STATE.kategori;
       return kat === "upah" && r.pekerjaan === STATE.kategori;
     });
   }
@@ -210,7 +211,7 @@ function applyFilter(rows){
 
 function renderSummary(R, p){
   document.getElementById("sekolahName").textContent =
-    `Tahun Anggaran ${p.tahun} · ${p.nama_sekolah} · Pembukuan Kas Transparan`;
+    `Tahun Anggaran ${p.tahun || "—"} · ${(p.nama_sekolah||"").trim() || "Nama sekolah belum diatur"} · Pembukuan Kas Transparan`;
   document.getElementById("vPagu").textContent = rp(p.pagu_anggaran);
   document.getElementById("vMasuk").textContent = rp(R.masuk);
   document.getElementById("vKeluar").textContent = rp(R.keluar);
@@ -232,16 +233,17 @@ function renderSummary(R, p){
 
 // kategori sebuah transaksi pengeluaran (data lama tanpa kategori = barang)
 function kategoriDari(r){
-  return (r.kategori === "upah" || r.kategori === "sewa") ? r.kategori : "barang";
+  return ["upah","sewa","jasa"].includes(r.kategori) ? r.kategori : "barang";
 }
 
-// uraian + label kategori (Barang / Upah · pekerjaan / Sewa) di tabel
+// uraian + label kategori (Barang / Upah · pekerjaan / Sewa / Jasa) di tabel
 function uraianDenganKategori(r){
   let lbl = "";
   if(r.jenis === "keluar"){
     const kat = kategoriDari(r);
     lbl = kat === "upah" ? `<span class="kat kat-up">Upah · ${window.pekerjaanLabel(r.pekerjaan, true)}</span>`
         : kat === "sewa" ? `<span class="kat kat-sw">Sewa</span>`
+        : kat === "jasa" ? `<span class="kat kat-js">Jasa</span>`
         : `<span class="kat kat-brg">Barang</span>`;
   }
   // label data yang belum lengkap (khusus pengelola)
@@ -348,9 +350,9 @@ function isiDropdown(){
   pj.innerHTML = `<option value="">— pilih —</option>` +
     window.MASTER.penanggungJawab.map(n=>opt(n,n)).join("");
   const tk = document.querySelector('#formTx [name=nama_toko]');
-  tk.innerHTML = `<option value="">— pilih toko —</option>` +
+  tk.innerHTML = `<option value="">— pilih toko/rekanan —</option>` +
     window.MASTER.toko.map(n=>opt(n,n)).join("") +
-    `<option value="__lain">+ Toko lain…</option>`;
+    `<option value="__lain">+ Toko/rekanan lain…</option>`;
 }
 
 function openModal(data=null){
@@ -374,6 +376,10 @@ function openModal(data=null){
     } else {
       f.nama_toko.value = data.nama_toko || "";
     }
+    // penanggung jawab yang sudah tidak ada di daftar tetap ditampilkan
+    if(data.penanggung_jawab && ![...f.penanggung_jawab.options].some(o => o.value === data.penanggung_jawab)){
+      f.penanggung_jawab.add(new Option(data.penanggung_jawab, data.penanggung_jawab));
+    }
     f.penanggung_jawab.value = data.penanggung_jawab;
     f.keterangan.value = data.keterangan || "";
   }
@@ -384,7 +390,7 @@ function openModal(data=null){
 function closeModal(){ document.getElementById("overlay").classList.add("hidden"); }
 
 // ============================================================
-//  KATEGORI PENGELUARAN: BARANG / UPAH / SEWA (form)
+//  KATEGORI PENGELUARAN: BARANG / UPAH / SEWA / JASA (form)
 // ============================================================
 
 // daftar nama penerima upah yang pernah dicatat (untuk dropdown)
@@ -416,13 +422,11 @@ function syncKategori(mode){
   const keluar = f.jenis.value === "keluar";
   const kat = kategoriForm(f);
   const upah = keluar && kat === "upah";
-  const sewa = keluar && kat === "sewa";
 
   document.getElementById("wrapKategori").classList.toggle("hidden", !keluar);
   document.getElementById("wrapPekerjaan").classList.toggle("hidden", !upah);
-  // Barang & Sewa: Nama Toko | Upah: Nama Penerima Upah
+  // Barang, Sewa & Jasa: Toko/Rekanan | Upah: Nama Penerima Upah
   document.getElementById("wrapToko").classList.toggle("hidden", upah);
-  document.getElementById("lblToko").textContent = sewa ? "Nama Toko / Penyedia" : "Nama Toko";
   document.getElementById("tokoLainWrap").style.display =
     (!upah && f.nama_toko.value === "__lain") ? "" : "none";
   document.getElementById("wrapPenerima").classList.toggle("hidden", !upah);
@@ -450,9 +454,9 @@ function syncKategori(mode){
 // atur kategori saat form dibuka: tambah (data=null → Barang) atau ubah
 function setKategoriForm(data){
   const f = document.getElementById("formTx");
-  const kat = (data?.kategori === "upah" || data?.kategori === "sewa") ? data.kategori : "barang";
+  const kat = ["upah","sewa","jasa"].includes(data?.kategori) ? data.kategori : "barang";
   f.querySelector(`input[name=kategori][value="${kat}"]`).checked = true;
-  const kode = data?.pekerjaan || window.MASTER.pekerjaan[0].value;
+  const kode = data?.pekerjaan || window.MASTER.pekerjaan[0]?.value;
   const r = f.querySelector(`input[name=pekerjaan][value="${kode}"]`);
   if(r) r.checked = true;
 
@@ -727,7 +731,7 @@ function buildRekap(){
     ${buildRekapKategori(rows)}`;
 }
 
-// rekap Barang / Upah / Sewa + rincian upah per pekerjaan
+// rekap Barang / Upah / Sewa / Jasa + rincian upah per pekerjaan
 function buildRekapKategori(keluar){
   const jml = a => a.reduce((s,r)=>s+(Number(r.nominal)||0),0);
   const persen = (n,t) => t ? (n/t*100) : 0;
@@ -736,11 +740,12 @@ function buildRekapKategori(keluar){
 
   const upahRows = keluar.filter(r => kategoriDari(r) === "upah");
   const sewaRows = keluar.filter(r => kategoriDari(r) === "sewa");
+  const jasaRows = keluar.filter(r => kategoriDari(r) === "jasa");
   const brgRows  = keluar.filter(r => kategoriDari(r) === "barang");
-  const totKeluar = jml(keluar), totUpah = jml(upahRows), totSewa = jml(sewaRows), totBrg = jml(brgRows);
-  const pBrg = persen(totBrg, totKeluar), pUpah = persen(totUpah, totKeluar), pSewa = persen(totSewa, totKeluar);
+  const totKeluar = jml(keluar), totUpah = jml(upahRows), totSewa = jml(sewaRows), totJasa = jml(jasaRows), totBrg = jml(brgRows);
+  const pBrg = persen(totBrg, totKeluar), pUpah = persen(totUpah, totKeluar), pSewa = persen(totSewa, totKeluar), pJasa = persen(totJasa, totKeluar);
 
-  // keempat pekerjaan selalu tampil meski nilainya 0
+  // semua pekerjaan di daftar selalu tampil meski nilainya 0
   const per = window.MASTER.pekerjaan.map(p => {
     const rs = upahRows.filter(r => r.pekerjaan === p.value);
     return { nama:p.singkat, n:rs.length, total:jml(rs) };
@@ -760,7 +765,7 @@ function buildRekapKategori(keluar){
 
   return `
     <div class="rekap-card rekap-wide">
-      <h4>Barang, Upah &amp; Sewa</h4>
+      <h4>Barang, Upah, Sewa &amp; Jasa</h4>
       <div class="ru-split">
         <div class="ru-mini ru-brg"><div class="l">Total Barang</div><div class="v num">${rp(totBrg)}</div>
           <div class="p">${f1(pBrg)}% dari pengeluaran · ${brgRows.length} transaksi</div></div>
@@ -768,8 +773,10 @@ function buildRekapKategori(keluar){
           <div class="p">${f1(pUpah)}% dari pengeluaran · ${upahRows.length} transaksi</div></div>
         <div class="ru-mini ru-sw"><div class="l">Total Sewa</div><div class="v num">${rp(totSewa)}</div>
           <div class="p">${f1(pSewa)}% dari pengeluaran · ${sewaRows.length} transaksi</div></div>
+        <div class="ru-mini ru-js"><div class="l">Total Jasa</div><div class="v num">${rp(totJasa)}</div>
+          <div class="p">${f1(pJasa)}% dari pengeluaran · ${jasaRows.length} transaksi</div></div>
       </div>
-      <div class="ru-stack"><i style="width:${pBrg}%;background:#2F5C6E"></i><i style="width:${pUpah}%;background:#A9741C"></i><i style="width:${pSewa}%;background:#6B4E8A"></i></div>
+      <div class="ru-stack"><i style="width:${pBrg}%;background:#2F5C6E"></i><i style="width:${pUpah}%;background:#A9741C"></i><i style="width:${pSewa}%;background:#6B4E8A"></i><i style="width:${pJasa}%;background:#A33E6A"></i></div>
       <div class="ru-tbl">
         <table>
           <thead><tr><th>Pekerjaan (Upah)</th><th class="c">Transaksi</th><th class="r">Total Upah (Rp)</th><th>Porsi</th></tr></thead>
@@ -809,9 +816,10 @@ async function unduhPDF(){
 window.unduhPDF = unduhPDF;
 
 // ---- Buka folder Google Drive arsip ----
-const DRIVE_URL = "https://drive.google.com/drive/folders/13fE7La7nPvh2zXn0_s3thsZ8ryikgnmy?usp=drive_link";
+// link diatur di menu Pengaturan
 function bukaDrive(){
-  window.open(DRIVE_URL, "_blank", "noopener");
+  const url = (STATE.pengaturan?.drive_url || "").trim();
+  if(url) window.open(url, "_blank", "noopener");
 }
 window.bukaDrive = bukaDrive;
 
@@ -840,11 +848,8 @@ window.addEventListener("DOMContentLoaded", async ()=>{
   document.getElementById("fltSampai").onchange = (e)=>{ STATE.sampai=e.target.value; STATE.page=1; renderTable(); };
   document.getElementById("fltJenis").onchange  = (e)=>{ STATE.jenis=e.target.value; STATE.page=1; renderTable(); };
 
-  // filter kategori: isi opsi pekerjaan dari master
+  // filter kategori (opsi pekerjaan diisi dari Pengaturan)
   const fltKat = document.getElementById("fltKategori");
-  document.getElementById("fltKategoriUpah").innerHTML =
-    `<option value="upah">Semua Upah</option>` +
-    window.MASTER.pekerjaan.map(p=>`<option value="${p.value}">${p.label}</option>`).join("");
   fltKat.onchange = (e)=>{ STATE.kategori=e.target.value; STATE.page=1; renderTable(); };
 
   document.getElementById("btnResetFilter").onclick = ()=>{
@@ -858,10 +863,7 @@ window.addEventListener("DOMContentLoaded", async ()=>{
     STATE.page=1; renderTable();
   };
 
-  // form: kartu pilihan pekerjaan upah dari master
-  document.getElementById("pkGrid").innerHTML = window.MASTER.pekerjaan.map((p,i)=>`
-    <input type="radio" name="pekerjaan" id="pk_${p.value}" value="${p.value}"${i===0?" checked":""}>
-    <label for="pk_${p.value}"><span class="pk-dot"></span><span>${p.label}</span></label>`).join("");
+  // form: kartu pilihan pekerjaan upah diisi dari Pengaturan (terapkanPengaturan)
   document.getElementById("formTx").addEventListener("change", (e)=>{
     if(["jenis","kategori","pekerjaan","penerima"].includes(e.target.name)) syncKategori(e.target.name);
   });
@@ -874,7 +876,7 @@ window.addEventListener("DOMContentLoaded", async ()=>{
   const btnDrive = document.getElementById("btnDrive");
   if(btnDrive) btnDrive.onclick = bukaDrive;
 
-  document.getElementById("btnExcel").onclick = ()=>exportExcel(applyFilter(STATE.rows), hitungRingkasan(STATE.rows,STATE.pengaturan.pagu_anggaran), {nama_sekolah:STATE.pengaturan.nama_sekolah, pagu:STATE.pengaturan.pagu_anggaran});
+  document.getElementById("btnExcel").onclick = ()=>exportExcel(applyFilter(STATE.rows), hitungRingkasan(STATE.rows,STATE.pengaturan.pagu_anggaran), {nama_sekolah:STATE.pengaturan.nama_sekolah, pagu:STATE.pengaturan.pagu_anggaran, tahun:STATE.pengaturan.tahun});
   document.getElementById("btnCetak").onclick = cetakLaporan;
   document.getElementById("btnLogin").onclick = ()=>document.getElementById("loginOverlay").classList.remove("hidden");
   document.getElementById("btnLogout").onclick = logout;

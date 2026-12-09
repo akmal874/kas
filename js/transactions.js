@@ -14,6 +14,49 @@ async function setPagu(nilai) {
     .eq("id", 1);
   if (error) throw error;
 }
+// simpan isian menu Pengaturan
+async function simpanPengaturan(data) {
+  const { error } = await sb.from("pengaturan").update(data).eq("id", 1);
+  if (error) throw error;
+}
+// unggah logo sekolah (diperkecil, tetap PNG agar latar transparan terjaga)
+async function uploadLogo(file) {
+  const bmp = await createImageBitmap(file);
+  const skala = Math.min(1, 400 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(bmp.width * skala));
+  c.height = Math.max(1, Math.round(bmp.height * skala));
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  if (bmp.close) bmp.close();
+  const blob = await new Promise((res) => c.toBlob(res, "image/png"));
+  const name = `pengaturan/logo-${crypto.randomUUID()}.png`;
+  const { error } = await sb.storage.from(window.APP_CONFIG.BUCKET)
+    .upload(name, blob, { contentType: "image/png", upsert: false });
+  if (error) throw error;
+  return sb.storage.from(window.APP_CONFIG.BUCKET).getPublicUrl(name).data.publicUrl;
+}
+// hitung pemakaian penanggung jawab / toko / pekerjaan di semua transaksi
+async function hitungPemakaian() {
+  const hasil = { pj: {}, toko: {}, pk: {} };
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from("transaksi")
+      .select("penanggung_jawab,nama_toko,kategori,pekerjaan")
+      .range(from, from + 999);
+    if (error) throw error;
+    data.forEach((r) => {
+      const pj = (r.penanggung_jawab || "").trim();
+      if (pj) hasil.pj[pj] = (hasil.pj[pj] || 0) + 1;
+      if (r.kategori === "upah") {
+        if (r.pekerjaan) hasil.pk[r.pekerjaan] = (hasil.pk[r.pekerjaan] || 0) + 1;
+      } else {
+        const t = (r.nama_toko || "").trim();
+        if (t) hasil.toko[t] = (hasil.toko[t] || 0) + 1;
+      }
+    });
+    if (data.length < 1000) break;
+  }
+  return hasil;
+}
 
 // --- Transaksi ---
 async function fetchTransaksi(bulan = "all") {
@@ -87,7 +130,7 @@ function hitungRingkasan(rows, pagu) {
 }
 
 Object.assign(window, {
-  getPengaturan, setPagu, fetchTransaksi, addTransaksi,
+  getPengaturan, setPagu, simpanPengaturan, uploadLogo, hitungPemakaian, fetchTransaksi, addTransaksi,
   updateTransaksi, deleteTransaksi, uploadBukti, hitungRingkasan
 });
 

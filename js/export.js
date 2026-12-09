@@ -17,7 +17,7 @@ function exportExcel(rows, ringkasan, info) {
   });
 
   const meta = [
-    ["LAPORAN DANA BANTUAN REVITALISASI SMK 2026"],
+    [`LAPORAN DANA BANTUAN REVITALISASI SMK ${info.tahun || ""}`.trim()],
     [info.nama_sekolah || ""],
     [],
     ["Pagu Anggaran", ringkasan ? info.pagu : ""],
@@ -33,7 +33,7 @@ function exportExcel(rows, ringkasan, info) {
   if (ket) ws["!cols"].push({wch:24});
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Laporan");
-  XLSX.writeFile(wb, `Laporan-Revitalisasi-SMK-2026.xlsx`);
+  XLSX.writeFile(wb, `Laporan-Revitalisasi-SMK${info.tahun ? "-" + info.tahun : ""}.xlsx`);
 }
 
 function cetak() {
