@@ -71,6 +71,12 @@ create policy "pengelola_tulis_transaksi" on public.transaksi
 create policy "pengelola_ubah_pengaturan" on public.pengaturan
   for update to authenticated using (true) with check (true);
 
+-- Hak akses tabel (project Supabase baru tidak lagi memberikannya otomatis)
+grant usage on schema public to anon, authenticated;
+grant select on public.pengaturan, public.transaksi to anon, authenticated;
+grant insert, update, delete on public.transaksi to authenticated;
+grant update on public.pengaturan to authenticated;
+
 -- 4. STORAGE untuk foto bukti & logo (bucket 'bukti', publik bisa melihat)
 insert into storage.buckets (id, name, public)
 values ('bukti', 'bukti', true)

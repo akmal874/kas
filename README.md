@@ -15,15 +15,16 @@ Web statis + **Supabase** (database, login, storage), di-hosting gratis di **Git
 - Halaman publik read-only + mode pengelola via Supabase Auth.
 - **Responsif** untuk HP Android (tabel berubah jadi kartu).
 
-## Cara pasang
-Lihat **[PANDUAN-INSTALASI.md](PANDUAN-INSTALASI.md)** — langkah lengkap Supabase & GitHub Pages.
+## Cara pasang (sekolah lain)
+Lihat **[PANDUAN-INSTALASI.md](PANDUAN-INSTALASI.md)** — langkah rinci.
 
 Ringkas:
-1. Buat project Supabase, jalankan `sql/setup.sql`.
-2. Buat bucket Storage `bukti` (public) + policy.
-3. Buat akun pengelola di Authentication.
-4. Isi `js/config.js` dengan Project URL & anon key.
-5. Unggah ke GitHub, aktifkan Pages.
+1. Buat project Supabase (region Singapore), jalankan `sql/setup.sql` di SQL Editor
+   (tabel, keamanan RLS, dan bucket `bukti` dibuat otomatis).
+2. Buat akun pengelola di Authentication (Auto Confirm), matikan pendaftaran bebas.
+3. Isi `js/config.js` dengan Project URL & anon key — satu-satunya file yang diubah.
+4. Unggah ke GitHub, aktifkan Pages, isi secret `SUPABASE_URL` & `SUPABASE_ANON_KEY` (Keep Alive).
+5. Login → menu **Pengaturan**: nama sekolah, tahun, logo, penanda tangan, daftar pilihan.
 
 Coba tanpa Supabase: buka `demo.html` (data contoh).
 
