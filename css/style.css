@@ -248,7 +248,7 @@ tbody tr.kurang td:first-child{box-shadow:inset 3px 0 0 #B45309}
 .rekap-upah{max-width:1200px;margin:14px auto 0;padding:0 32px}
 .ru-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
 .ru-title{font-family:'Sora';font-weight:600;font-size:15px;margin-bottom:12px}
-.ru-split{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.ru-split{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .ru-mini{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .ru-mini .l{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
 .rekap-wide{grid-column:1/-1}
@@ -274,6 +274,10 @@ tbody tr.kurang td:first-child{box-shadow:inset 3px 0 0 #B45309}
 .seg input:checked + .seg-jasa{background:#A33E6A;color:#fff}
 .kat-js{background:#F8E8EF;color:#A33E6A}
 .ru-js{border-top:3px solid #A33E6A} .ru-js .v{color:#A33E6A}
+.seg input:checked + .seg-pajak{background:#4E6B3A;color:#fff}
+.kat-pj{background:#E8EFE2;color:#4E6B3A}
+.ru-pj{border-top:3px solid #4E6B3A} .ru-pj .v{color:#4E6B3A}
+@media (max-width:1100px){.ru-split{grid-template-columns:repeat(3,1fr)}}
 .pk-kosong{grid-column:1/-1;font-size:13px;color:#7A5413}
 
 /* ===== Pengaturan sekolah ===== */

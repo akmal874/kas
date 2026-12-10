@@ -45,13 +45,13 @@ create table if not exists public.transaksi (
   created_at        timestamptz default now()
 );
 
--- kategori Barang / Upah / Sewa / Jasa & kode pekerjaan upah
+-- kategori Barang / Upah / Sewa / Jasa / Pajak & kode pekerjaan upah
 alter table public.transaksi
   add column if not exists kategori  text,
   add column if not exists pekerjaan text;
 alter table public.transaksi drop constraint if exists transaksi_kategori_chk;
 alter table public.transaksi add constraint transaksi_kategori_chk
-  check (kategori is null or kategori in ('barang','upah','sewa','jasa'));
+  check (kategori is null or kategori in ('barang','upah','sewa','jasa','pajak'));
 
 create index if not exists idx_transaksi_tanggal on public.transaksi (tanggal);
 

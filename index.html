@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Laporan Dana Revitalisasi SMK</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261209">
+<link rel="stylesheet" href="css/style.css?v=20261210">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css">
 </head>
 <body>
@@ -83,6 +83,7 @@
     <optgroup label="Upah" id="fltKategoriUpah"></optgroup>
     <option value="sewa">Sewa</option>
     <option value="jasa">Jasa</option>
+    <option value="pajak">Pajak</option>
   </select>
   <button id="btnResetFilter" class="btn" type="button">Reset</button>
   <button id="btnRekap" class="btn" type="button"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M20 20H2"/></svg> Lihat Rekap</button>
@@ -135,7 +136,7 @@
   </div>
 </div>
         </div>
-        <!-- Kategori pengeluaran: Barang / Upah / Sewa / Jasa (tampil hanya saat Pengeluaran) -->
+        <!-- Kategori pengeluaran: Barang / Upah / Sewa / Jasa / Pajak (tampil hanya saat Pengeluaran) -->
         <div class="field hidden" id="wrapKategori">
           <label>Kategori Pengeluaran</label>
           <div class="seg">
@@ -147,6 +148,8 @@
             <label for="kSewa" class="seg-sewa"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2"/></svg>Sewa</label>
             <input type="radio" name="kategori" id="kJasa" value="jasa">
             <label for="kJasa" class="seg-jasa"><svg viewBox="0 0 24 24"><path d="M20 7H4v12h16zM9 7V5h6v2M4 12h16"/></svg>Jasa</label>
+            <input type="radio" name="kategori" id="kPajak" value="pajak">
+            <label for="kPajak" class="seg-pajak"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>Pajak</label>
           </div>
         </div>
         <!-- Pilihan pekerjaan (tampil hanya saat Upah; diisi dari Pengaturan) -->
@@ -157,7 +160,7 @@
         <div class="field"><label>Uraian Transaksi</label><input name="uraian" required placeholder="mis. Pembelian semen & pasir"></div>
         <div class="row2">
           <div class="field"><label>Nominal (Rp)</label><input type="number" name="nominal" required min="0" placeholder="0"></div>
-          <!-- Barang, Sewa & Jasa: Toko/Rekanan -->
+          <!-- Barang, Sewa, Jasa & Pajak: Toko/Rekanan -->
           <div class="field" id="wrapToko"><label id="lblToko">Toko/Rekanan</label><select name="nama_toko" onchange="onTokoChange(event)"></select></div>
           <!-- Upah: Nama Penerima (disimpan di kolom nama_toko) -->
           <div class="field hidden" id="wrapPenerima"><label>Nama Penerima Upah</label><select name="penerima"></select></div>
@@ -321,16 +324,16 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
-<script src="js/config.js?v=20261209"></script>
-<script src="js/master.js?v=20261209"></script>
-<script src="js/supabase.js?v=20261209"></script>
-<script src="js/compress.js?v=20261209"></script>
-<script src="js/auth.js?v=20261209"></script>
-<script src="js/transactions.js?v=20261209"></script>
-<script src="js/export.js?v=20261209"></script>
-<script src="js/print.js?v=20261209"></script>
-<script src="js/ui.js?v=20261209"></script>
-<script src="js/pengaturan.js?v=20261209"></script>
+<script src="js/config.js?v=20261210"></script>
+<script src="js/master.js?v=20261210"></script>
+<script src="js/supabase.js?v=20261210"></script>
+<script src="js/compress.js?v=20261210"></script>
+<script src="js/auth.js?v=20261210"></script>
+<script src="js/transactions.js?v=20261210"></script>
+<script src="js/export.js?v=20261210"></script>
+<script src="js/print.js?v=20261210"></script>
+<script src="js/ui.js?v=20261210"></script>
+<script src="js/pengaturan.js?v=20261210"></script>
 
 </body>
 </html>

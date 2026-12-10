@@ -187,7 +187,7 @@ function applyFilter(rows){
     out = out.filter(r => {
       if(r.jenis !== "keluar") return false;
       const kat = kategoriDari(r);
-      if(["barang","upah","sewa","jasa"].includes(STATE.kategori)) return kat === STATE.kategori;
+      if(["barang","upah","sewa","jasa","pajak"].includes(STATE.kategori)) return kat === STATE.kategori;
       return kat === "upah" && r.pekerjaan === STATE.kategori;
     });
   }
@@ -233,10 +233,10 @@ function renderSummary(R, p){
 
 // kategori sebuah transaksi pengeluaran (data lama tanpa kategori = barang)
 function kategoriDari(r){
-  return ["upah","sewa","jasa"].includes(r.kategori) ? r.kategori : "barang";
+  return ["upah","sewa","jasa","pajak"].includes(r.kategori) ? r.kategori : "barang";
 }
 
-// uraian + label kategori (Barang / Upah · pekerjaan / Sewa / Jasa) di tabel
+// uraian + label kategori (Barang / Upah · pekerjaan / Sewa / Jasa / Pajak) di tabel
 function uraianDenganKategori(r){
   let lbl = "";
   if(r.jenis === "keluar"){
@@ -244,6 +244,7 @@ function uraianDenganKategori(r){
     lbl = kat === "upah" ? `<span class="kat kat-up">Upah · ${window.pekerjaanLabel(r.pekerjaan, true)}</span>`
         : kat === "sewa" ? `<span class="kat kat-sw">Sewa</span>`
         : kat === "jasa" ? `<span class="kat kat-js">Jasa</span>`
+        : kat === "pajak" ? `<span class="kat kat-pj">Pajak</span>`
         : `<span class="kat kat-brg">Barang</span>`;
   }
   // label data yang belum lengkap (khusus pengelola)
@@ -425,7 +426,7 @@ function syncKategori(mode){
 
   document.getElementById("wrapKategori").classList.toggle("hidden", !keluar);
   document.getElementById("wrapPekerjaan").classList.toggle("hidden", !upah);
-  // Barang, Sewa & Jasa: Toko/Rekanan | Upah: Nama Penerima Upah
+  // Barang, Sewa, Jasa & Pajak: Toko/Rekanan | Upah: Nama Penerima Upah
   document.getElementById("wrapToko").classList.toggle("hidden", upah);
   document.getElementById("tokoLainWrap").style.display =
     (!upah && f.nama_toko.value === "__lain") ? "" : "none";
@@ -454,7 +455,7 @@ function syncKategori(mode){
 // atur kategori saat form dibuka: tambah (data=null → Barang) atau ubah
 function setKategoriForm(data){
   const f = document.getElementById("formTx");
-  const kat = ["upah","sewa","jasa"].includes(data?.kategori) ? data.kategori : "barang";
+  const kat = ["upah","sewa","jasa","pajak"].includes(data?.kategori) ? data.kategori : "barang";
   f.querySelector(`input[name=kategori][value="${kat}"]`).checked = true;
   const kode = data?.pekerjaan || window.MASTER.pekerjaan[0]?.value;
   const r = f.querySelector(`input[name=pekerjaan][value="${kode}"]`);
@@ -731,7 +732,7 @@ function buildRekap(){
     ${buildRekapKategori(rows)}`;
 }
 
-// rekap Barang / Upah / Sewa / Jasa + rincian upah per pekerjaan
+// rekap Barang / Upah / Sewa / Jasa / Pajak + rincian upah per pekerjaan
 function buildRekapKategori(keluar){
   const jml = a => a.reduce((s,r)=>s+(Number(r.nominal)||0),0);
   const persen = (n,t) => t ? (n/t*100) : 0;
@@ -741,9 +742,10 @@ function buildRekapKategori(keluar){
   const upahRows = keluar.filter(r => kategoriDari(r) === "upah");
   const sewaRows = keluar.filter(r => kategoriDari(r) === "sewa");
   const jasaRows = keluar.filter(r => kategoriDari(r) === "jasa");
+  const pjkRows  = keluar.filter(r => kategoriDari(r) === "pajak");
   const brgRows  = keluar.filter(r => kategoriDari(r) === "barang");
-  const totKeluar = jml(keluar), totUpah = jml(upahRows), totSewa = jml(sewaRows), totJasa = jml(jasaRows), totBrg = jml(brgRows);
-  const pBrg = persen(totBrg, totKeluar), pUpah = persen(totUpah, totKeluar), pSewa = persen(totSewa, totKeluar), pJasa = persen(totJasa, totKeluar);
+  const totKeluar = jml(keluar), totUpah = jml(upahRows), totSewa = jml(sewaRows), totJasa = jml(jasaRows), totPjk = jml(pjkRows), totBrg = jml(brgRows);
+  const pBrg = persen(totBrg, totKeluar), pUpah = persen(totUpah, totKeluar), pSewa = persen(totSewa, totKeluar), pJasa = persen(totJasa, totKeluar), pPjk = persen(totPjk, totKeluar);
 
   // semua pekerjaan di daftar selalu tampil meski nilainya 0
   const per = window.MASTER.pekerjaan.map(p => {
@@ -765,7 +767,7 @@ function buildRekapKategori(keluar){
 
   return `
     <div class="rekap-card rekap-wide">
-      <h4>Barang, Upah, Sewa &amp; Jasa</h4>
+      <h4>Barang, Upah, Sewa, Jasa &amp; Pajak</h4>
       <div class="ru-split">
         <div class="ru-mini ru-brg"><div class="l">Total Barang</div><div class="v num">${rp(totBrg)}</div>
           <div class="p">${f1(pBrg)}% dari pengeluaran · ${brgRows.length} transaksi</div></div>
@@ -775,8 +777,10 @@ function buildRekapKategori(keluar){
           <div class="p">${f1(pSewa)}% dari pengeluaran · ${sewaRows.length} transaksi</div></div>
         <div class="ru-mini ru-js"><div class="l">Total Jasa</div><div class="v num">${rp(totJasa)}</div>
           <div class="p">${f1(pJasa)}% dari pengeluaran · ${jasaRows.length} transaksi</div></div>
+        <div class="ru-mini ru-pj"><div class="l">Total Pajak</div><div class="v num">${rp(totPjk)}</div>
+          <div class="p">${f1(pPjk)}% dari pengeluaran · ${pjkRows.length} transaksi</div></div>
       </div>
-      <div class="ru-stack"><i style="width:${pBrg}%;background:#2F5C6E"></i><i style="width:${pUpah}%;background:#A9741C"></i><i style="width:${pSewa}%;background:#6B4E8A"></i><i style="width:${pJasa}%;background:#A33E6A"></i></div>
+      <div class="ru-stack"><i style="width:${pBrg}%;background:#2F5C6E"></i><i style="width:${pUpah}%;background:#A9741C"></i><i style="width:${pSewa}%;background:#6B4E8A"></i><i style="width:${pJasa}%;background:#A33E6A"></i><i style="width:${pPjk}%;background:#4E6B3A"></i></div>
       <div class="ru-tbl">
         <table>
           <thead><tr><th>Pekerjaan (Upah)</th><th class="c">Transaksi</th><th class="r">Total Upah (Rp)</th><th>Porsi</th></tr></thead>
